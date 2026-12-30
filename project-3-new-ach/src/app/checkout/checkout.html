@@ -1,0 +1,279 @@
+@if (status() === 'success') {
+  <section class="hero">
+    <div>
+      <p class="eyebrow">Order confirmed</p>
+      <h1 class="display">Thank you for your order.</h1>
+      <p class="lede">A confirmation will be sent to <strong>{{ customerEmail() }}</strong>.</p>
+      <a routerLink="/" class="btn btn-primary cta">Continue shopping</a>
+    </div>
+
+    <aside class="navy-card">
+      <p class="navy-eyebrow">{{ method() === 'card' ? 'Payment received' : 'Payment authorised' }}</p>
+      <h2>Order {{ orderId() }}</h2>
+      <p>Total ${{ paidTotal().toFixed(2) }}. {{ receiptNote() }}</p>
+    </aside>
+  </section>
+} @else if (cart.items().length === 0) {
+  <section class="hero">
+    <div>
+      <p class="eyebrow">Checkout</p>
+      <h1 class="display">Your order is empty.</h1>
+      <p class="lede">Add something from the collection first, then come back to pay.</p>
+      <a routerLink="/" class="btn btn-primary cta">Browse the collection</a>
+    </div>
+  </section>
+} @else {
+  <section class="hero">
+    <div>
+      <p class="eyebrow">Secure checkout</p>
+      <h1 class="display">Complete your order.</h1>
+      <p class="lede">
+        Choose to pay by card or by ACH bank transfer (eCheck). You can review everything on the right before you confirm.
+      </p>
+    </div>
+
+    <aside class="navy-card">
+      <p class="navy-eyebrow">Demo checkout</p>
+      <h2>No real payment is made</h2>
+      @if (method() === 'card') {
+        <p>Use <span class="nowrap">4242 4242 4242 4242</span> to pay successfully, or <span class="nowrap">4000 0000 0000 0002</span> to see a declined card.</p>
+      } @else {
+        <p>Use <span class="nowrap">022000046/1234567890</span> to pay successfully, or <span class="nowrap">021000021/1111111111</span> to see a rejected debit.</p>
+      }
+    </aside>
+  </section>
+
+  <section class="shell">
+    <div class="shell-head">
+      <h2 class="shell-title">Payment <small>Tech &amp; Goods Store</small></h2>
+      <span class="shell-note">Payment details are never stored</span>
+    </div>
+
+    <div class="split">
+      <form class="split-main" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <h2 class="section-title">Pay for your order</h2>
+        <p class="section-sub">Three short steps: who you are, how you’d like to pay, then the details.</p>
+
+        <div class="step">
+          <span class="step-dot">1</span>
+          <div>
+            <p class="step-title">Your details</p>
+            <p class="step-sub">We’ll send the confirmation to this email.</p>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="label" for="name">Full name</label>
+          <input id="name" class="input" type="text" formControlName="name" autocomplete="cc-name" />
+          @if (form.controls.name.touched && form.controls.name.invalid) {
+            <small class="field-error">Enter the name shown on the card.</small>
+          }
+        </div>
+
+        <div class="field">
+          <label class="label" for="email">Email</label>
+          <input id="email" class="input" type="email" formControlName="email" autocomplete="email" />
+          @if (form.controls.email.touched && form.controls.email.invalid) {
+            <small class="field-error">Enter a valid email address, like name&#64;example.com.</small>
+          }
+        </div>
+
+        <div class="step">
+          <span class="step-dot">2</span>
+          <div>
+            <p class="step-title">Payment method</p>
+            <p class="step-sub">Choose how you’d like to pay.</p>
+          </div>
+        </div>
+
+        <div class="methods" role="radiogroup" aria-label="Payment method">
+          <button
+            type="button"
+            class="method"
+            role="radio"
+            [class.active]="method() === 'card'"
+            [attr.aria-checked]="method() === 'card'"
+            (click)="selectMethod('card')"
+          >
+            <strong>Card</strong>
+            <span>Credit or debit card</span>
+          </button>
+          <button
+            type="button"
+            class="method"
+            role="radio"
+            [class.active]="method() === 'ach'"
+            [attr.aria-checked]="method() === 'ach'"
+            (click)="selectMethod('ach')"
+          >
+            <strong>Bank (ACH)</strong>
+            <span>eCheck, bank-to-bank payment</span>
+          </button>
+        </div>
+
+        @if (method() === 'card') {
+          <div class="step">
+            <span class="step-dot">3</span>
+            <div>
+              <p class="step-title">Card details</p>
+              <p class="step-sub">Enter the card you want to pay with.</p>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="label" for="cardNumber">Card number</label>
+            <input
+              id="cardNumber"
+              class="input"
+              type="text"
+              inputmode="numeric"
+              formControlName="cardNumber"
+              placeholder="1234 5678 9012 3456"
+              autocomplete="cc-number"
+              (input)="onCardNumberInput($event)"
+            />
+            @if (form.controls.cardNumber.touched && form.controls.cardNumber.invalid) {
+              <small class="field-error">This card number isn’t valid. Check the digits and try again.</small>
+            }
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label class="label" for="expiry">Expiry date</label>
+              <input
+                id="expiry"
+                class="input"
+                type="text"
+                inputmode="numeric"
+                formControlName="expiry"
+                placeholder="MM/YY"
+                autocomplete="cc-exp"
+                (input)="onExpiryInput($event)"
+              />
+              @if (form.controls.expiry.touched && form.controls.expiry.invalid) {
+                <small class="field-error">
+                  {{ form.controls.expiry.hasError('expired') ? 'This card has expired.' : 'Use the format MM/YY.' }}
+                </small>
+              }
+            </div>
+
+            <div class="field">
+              <label class="label" for="cvc">CVC</label>
+              <input
+                id="cvc"
+                class="input"
+                type="text"
+                inputmode="numeric"
+                formControlName="cvc"
+                placeholder="123"
+                autocomplete="cc-csc"
+                (input)="onCvcInput($event)"
+              />
+              @if (form.controls.cvc.touched && form.controls.cvc.invalid) {
+                <small class="field-error">Enter the 3 or 4 digits on the card.</small>
+              }
+            </div>
+          </div>
+        } @else {
+          <div class="step">
+            <span class="step-dot">3</span>
+            <div>
+              <p class="step-title">Bank account details</p>
+              <p class="step-sub">The account should be in the name you entered above.</p>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="label" for="ach">Bank account</label>
+            <input
+              id="ach"
+              class="input"
+              type="text"
+              inputmode="numeric"
+              formControlName="ach"
+              placeholder="022000046/1234567890"
+              autocomplete="off"
+              spellcheck="false"
+              (input)="onAchInput($event)"
+            />
+            <small class="field-hint">
+              Enter your account as <code>RoutingNumber/AccountNumber</code> (e.g. 022000046/1234567890) — both numbers in one box, separated by a slash.
+            </small>
+            @if (form.controls.ach.touched && form.controls.ach.invalid) {
+              <small class="field-error">
+                @if (form.controls.ach.hasError('achRouting')) {
+                  The routing number isn’t valid. It must be 9 digits — check them and try again.
+                } @else if (form.controls.ach.hasError('achAccount')) {
+                  The account number must be between 4 and 17 digits.
+                } @else {
+                  Use the format RoutingNumber/AccountNumber, for example 022000046/1234567890.
+                }
+              </small>
+            }
+          </div>
+
+          <div class="field">
+            <label class="label" for="accountType">Account type</label>
+            <select id="accountType" class="input" formControlName="accountType">
+              <option value="checking">Checking</option>
+              <option value="savings">Savings</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="check">
+              <input type="checkbox" formControlName="mandate" />
+              <span>I authorize Tech &amp; Goods Store to electronically debit ${{ cart.totalPrice().toFixed(2) }} from this account via ACH (eCheck).</span>
+            </label>
+            @if (form.controls.mandate.touched && form.controls.mandate.invalid) {
+              <small class="field-error">Confirm the authorization to continue.</small>
+            }
+          </div>
+        }
+
+        @if (errorMessage(); as message) {
+          <div class="payment-error" role="alert">{{ message }}</div>
+        }
+
+        <button type="submit" class="btn btn-primary btn-block pay-btn" [disabled]="status() === 'processing'">
+          @if (status() === 'processing') {
+            Processing payment…
+          } @else {
+            Pay ${{ cart.totalPrice().toFixed(2) }}
+          }
+        </button>
+      </form>
+
+      <!-- Order summary -->
+      <aside class="split-side">
+        <h2 class="section-title">Your order</h2>
+        <p class="section-sub">
+          {{ cart.totalItems() }} {{ cart.totalItems() === 1 ? 'item' : 'items' }} in this order
+        </p>
+
+        <div class="side-lines">
+          @for (item of cart.items(); track item.product.id) {
+            <div class="side-line">
+              <div class="info">
+                <strong>{{ item.product.name }}</strong>
+                <span>Quantity {{ item.quantity }}</span>
+              </div>
+              <strong>${{ (item.product.price * item.quantity).toFixed(2) }}</strong>
+            </div>
+          }
+        </div>
+
+        <div class="summary">
+          <div class="summary-row">
+            <span>Items</span><strong>{{ cart.totalItems() }}</strong>
+          </div>
+          <div class="summary-row total">
+            <span>Total to pay</span><strong>${{ cart.totalPrice().toFixed(2) }}</strong>
+          </div>
+        </div>
+
+        <a routerLink="/" class="back-link">Keep shopping</a>
+      </aside>
+    </div>
+  </section>
+}

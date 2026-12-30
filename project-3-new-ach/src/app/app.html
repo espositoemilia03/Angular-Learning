@@ -1,0 +1,13 @@
+<div class="page">
+  <header class="topbar">
+    <a routerLink="/" class="brand">{{ shopTitle }}</a>
+
+    <a routerLink="/checkout" class="btn cart-link">
+      Cart <span class="count">{{ cart.totalItems() }}</span>
+    </a>
+  </header>
+
+  <router-outlet />
+
+  <footer class="footer">Demo store. No real payments are processed.</footer>
+</div>
